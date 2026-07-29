@@ -1,16 +1,12 @@
-export { DefaultOptions, Options, ReportType } from "./IOptions";
-export { ReportData } from "./IReportData";
+export * from "./event";
+export * from "./options";
+export * from "./session";
+export * from "./user";
+export * from "./breadcrumb";
+export * from "./plugin";
+export * from "./transport";
 
-export enum TrackerConfig {
-    version = "1.0.0",
-}
-
-/**
- * 用户行为信息
- */
-export interface UserBehavior {
-    user?: string;
-    pageUrl?: string;
-    startTime: number;
-    stayTime: number;
+export enum SdkInfo {
+    name = "@reguard/monitor",
+    version = "2.0.0",
 }

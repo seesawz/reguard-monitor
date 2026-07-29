@@ -1,6 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
     <head>
+        <meta charset="UTF-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Reguard Monitor Demo</title>
         <style>
             .title-body {
                 width: 100%;
@@ -9,39 +13,35 @@
             }
         </style>
         <script src="./dist/index.js"></script>
-        <meta charset="UTF-8" />
-        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Document</title>
     </head>
     <body>
         <div>
-            <button target-key="btn">我添加了</button>
-            <button>我没添加</button>
-            <h2 class="title-body">我是小黄鸭</h2>
-            <img src="../err.jpg" alt="" />
+            <button target-key="btn">已埋点按钮</button>
+            <button>未埋点按钮</button>
+            <h2 class="title-body">Reguard 企业级监控示例</h2>
+            <img src="./err.jpg" alt="故意加载失败的资源" />
+            <button onclick="throw new Error('手动触发的 JS 异常')">触发异常</button>
         </div>
 
         <script>
-            /*  const vue = new Vue({
-         
-        }) */
-
-            new Tracker({
-                uuid:'PQ0xHeH_wa1zkYuEoJ9bu',
-                historyTracker: true,
-                requestUrl: "http://43.142.180.91:3000/tracker",
-                FPTracker: true,
-                FCPTracker: true,
-                DOMTracker: true,
-                jsError: true,
-                resourceError: true,
-                screenTracker: true,
-                performanceIndex: true,
-                requestTracker: true,
-                FCPTracker: true,
-                debug: true
+            // 全量启用企业级监控：仅需配置 url，默认插件全部生效
+            const reguard = new Reguard.Reguard({
+                url: "http://43.142.180.91:3000/tracker",
+                release: "demo@1.0.0",
+                environment: "development",
+                uuid: "PQ0xHeH_wa1zkYuEoJ9bu",
+                debug: true,
+                reportType: "batch",
+                sampling: { sampleRate: 1, errorSampleRate: 1 },
+                pii: { builtinPatterns: true },
+                session: { idleTimeout: 30 * 60 * 1000 },
+                offline: true,
             });
+
+            // 手动埋点 / 设置上下文
+            reguard.setUserId = reguard.setUser;
+            reguard.setTag("channel", "web");
+            reguard.captureMessage("页面初始化完成", "info");
         </script>
     </body>
 </html>

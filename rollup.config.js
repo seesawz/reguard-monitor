@@ -2,15 +2,15 @@ import path from "path";
 import ts from "rollup-plugin-typescript2";
 import dts from "rollup-plugin-dts";
 
-const input = "./src/core/index.ts";
+const input = "./src/index.ts";
 
 export default [
     {
         input,
         output: [
-            { file: path.resolve(__dirname, "dist/index.esm.js"), format: "es", exports: "default" },
-            { file: path.resolve(__dirname, "dist/index.cjs.js"), format: "cjs", exports: "default" },
-            { file: path.resolve(__dirname, "dist/index.js"), format: "umd", name: "Tracker", exports: "default" },
+            { file: path.resolve(__dirname, "dist/index.esm.js"), format: "es", exports: "named" },
+            { file: path.resolve(__dirname, "dist/index.cjs.js"), format: "cjs", exports: "named" },
+            { file: path.resolve(__dirname, "dist/index.js"), format: "umd", name: "Reguard", exports: "named" },
         ],
         plugins: [
             ts({

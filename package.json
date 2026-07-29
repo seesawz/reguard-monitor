@@ -1,7 +1,7 @@
 {
-  "name": "flex-reguard-sdk",
-  "version": "1.0.0",
-  "description": "前端监控 SDK：PV / DOM / JS 异常 / 资源异常 / 请求异常 / 白屏 / 性能指标 上报",
+  "name": "@reguard/monitor",
+  "version": "2.0.0",
+  "description": "企业级前端监控 SDK：PV / DOM / JS&Promise&资源异常 / 请求异常 / 白屏 / Web Vitals / 面包屑 / 采样限流 / 离线队列重试 / 会话管理 / PII 脱敏 / 多框架集成",
   "main": "dist/index.cjs.js",
   "module": "dist/index.esm.js",
   "types": "dist/index.d.ts",
@@ -21,6 +21,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "rollup -c",
+    "smoke": "npm run build && node smoketest.cjs",
     "prepublishOnly": "npm run typecheck && npm run build"
   },
   "keywords": [
@@ -29,7 +30,9 @@
     "frontend",
     "sdk",
     "error-tracking",
-    "performance"
+    "web-vitals",
+    "performance",
+    "enterprise"
   ],
   "author": "",
   "license": "ISC",
