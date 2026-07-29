@@ -1,16 +1,19 @@
+import { getOptions } from "./configStore";
 import defaultReport from "./defaultReport";
 import timedReport from "./timedReport";
 
-function reportTracker(params: any, url: string | undefined = undefined) {
-    const options = JSON.parse(localStorage.getItem("options")!);
-    url = !!url ? url : options.requestUrl;
+/**
+ * 上报入口：根据 options.reportType 决定立即上报还是定时批量上报。
+ */
+export default function reportTracker(params: Record<string, unknown>, url?: string): void {
+    const options = getOptions();
+    const reportUrl = url ?? options?.requestUrl;
 
-    if (options.reportType == "timed") {
-        // 定时上报
-        timedReport(params, url);
+    if (!reportUrl) return;
+
+    if (options?.reportType === "timed") {
+        timedReport(params, reportUrl);
     } else {
-        defaultReport(params, url);
+        defaultReport(params, reportUrl);
     }
 }
-
-export default reportTracker;

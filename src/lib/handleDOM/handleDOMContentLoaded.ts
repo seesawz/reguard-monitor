@@ -1,11 +1,13 @@
 import reportTracker from "../../utils/reportTracker";
+import { debugLog } from "../../utils/log";
+
 export default function handleDOMContentLoaded(): void {
-    document.addEventListener("DOMContentLoaded", function (e) {
-        console.log(e.timeStamp);
-        let info = {
+    document.addEventListener("DOMContentLoaded", (e: Event) => {
+        const info = {
             name: "Domready",
             DOMReady: e.timeStamp,
         };
-        reportTracker(info, "http://43.142.180.91:3000/tracker");
+        debugLog("DOMContentLoaded", info);
+        reportTracker(info);
     });
 }

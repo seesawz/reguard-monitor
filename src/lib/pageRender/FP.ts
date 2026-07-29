@@ -1,29 +1,19 @@
 import reportTracker from "../../utils/reportTracker";
-export default function FPTracker(FCP?: boolean) {
-    const entryHandler = (list: any) => {
+import { debugLog } from "../../utils/log";
+
+/** 监听首次绘制（FP），可选监听首次内容绘制（FCP） */
+export default function FPTracker(FCP?: boolean): void {
+    const observer = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
             if (entry.name === "first-paint") {
-                observer.disconnect();
-                console.log("FPtime", entry.startTime);
-                let reportData = {
-                    name: "FP",
-                    FPtime: entry.startTime,
-                };
-                reportTracker(reportData);
+                debugLog("FPtime", entry.startTime);
+                reportTracker({ name: "FP", FPtime: entry.startTime });
             }
-            if (FCP===true) {
-                if (entry.name === "first-contentful-paint") {
-                    observer.disconnect();
-                    console.log("FCPtime", entry.startTime);
-                    let reportData = {
-                        name: "FCP",
-                        FCPtime: entry.startTime,
-                    };
-                    reportTracker(reportData);
-                }
+            if (FCP === true && entry.name === "first-contentful-paint") {
+                debugLog("FCPtime", entry.startTime);
+                reportTracker({ name: "FCP", FCPtime: entry.startTime });
             }
         }
-    };
-    const observer = new PerformanceObserver(entryHandler);
+    });
     observer.observe({ type: "paint", buffered: true });
 }

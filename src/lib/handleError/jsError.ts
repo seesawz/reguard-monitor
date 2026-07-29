@@ -1,23 +1,27 @@
-import  reportTracker  from "../../utils/reportTracker";
-export default function injectHandleJsError() {
-    window.addEventListener("error", function (event) {
-        // 监听语法、引用等js错误
-        const reportData = {
-            name:'JsError',
-            errorType: "jsError", // 异常具体类型
-            message: event.message, // 异常信息
-            fileName: event.filename, // 异常文件
-            position: (event.lineno || 0) + ":" + (event.colno || 0), // 异常位置
-        };
+import reportTracker from "../../utils/reportTracker";
+import { debugLog } from "../../utils/log";
 
-        console.log("jsError", reportData);
-        reportTracker(reportData)
+export default function injectHandleJsError(): void {
+    // 监听语法、引用等 JS 错误
+    window.addEventListener("error", (event: ErrorEvent) => {
+        const reportData = {
+            name: "JsError",
+            kind: "stability",
+            type: "error",
+            errorType: "jsError",
+            message: event.message,
+            fileName: event.filename,
+            position: `${event.lineno || 0}:${event.colno || 0}`,
+        };
+        debugLog("jsError", reportData);
+        reportTracker(reportData);
     });
 
-    window.addEventListener("unhandledrejection", function (event) {
-        // 监听未被catch的promise错误
-        const reportData = {
-            kind: "stability", // 稳定性指标
+    // 监听未被 catch 的 Promise 错误
+    window.addEventListener("unhandledrejection", (event: PromiseRejectionEvent) => {
+        const reportData: Record<string, unknown> = {
+            name: "JsError",
+            kind: "stability",
             type: "error",
             errorType: "promiseError",
             message: "",
@@ -25,15 +29,22 @@ export default function injectHandleJsError() {
             position: "",
         };
 
-        if (event.reason instanceof Error) {
-            // promise的回调中发生了错误 或是 reject了一个Error的实例
-            reportData.message = event.reason.message;
+        const reason = event.reason;
+        if (reason instanceof Error) {
+            reportData.message = reason.message;
+            // fileName/lineNumber/columnNumber 为 Firefox 特有非标准属性
+            const firefoxError = reason as Error & {
+                fileName?: string;
+                lineNumber?: number;
+                columnNumber?: number;
+            };
+            reportData.fileName = firefoxError.fileName || "";
+            reportData.position = `${firefoxError.lineNumber || 0}:${firefoxError.columnNumber || 0}`;
         } else {
-            // reject了字符串等其他内容
-            reportData.message = event.reason;
+            reportData.message = typeof reason === "string" ? reason : JSON.stringify(reason);
         }
 
-        console.log("promiseError", reportData);
-        reportTracker(reportData)
+        debugLog("promiseError", reportData);
+        reportTracker(reportData);
     });
 }

@@ -1,13 +1,25 @@
 import reportTracker from "../../utils/reportTracker";
-const MouseEventList: string[] = ["click", "dblclick", "contextmenu", "mousedown", "mouseup", "mouseenter", "mouseout", "mouseover"];
 
-export default function () {
+const MouseEventList: string[] = [
+    "click",
+    "dblclick",
+    "contextmenu",
+    "mousedown",
+    "mouseup",
+    "mouseenter",
+    "mouseout",
+    "mouseover",
+];
+
+export default function handleTargetDOM(): void {
     MouseEventList.forEach((ev) => {
-        window.addEventListener(ev, (e) => {
-            const target = e.target as HTMLElement;
+        window.addEventListener(ev, (e: Event) => {
+            const target = e.target;
+            if (!(target instanceof HTMLElement)) return;
+
             const targetKey = target.getAttribute("target-key");
             if (targetKey) {
-                let info = {
+                const info = {
                     name: "targetDom",
                     event: ev,
                     target: targetKey,

@@ -1,50 +1,77 @@
 import reportTracker from "../../utils/reportTracker";
-// 兼容性判断
-const compatibility = {
-    performance: !!window.performance,
-    getEntriesByType: !!(window.performance && performance.getEntriesByType),
-};
+import { debugLog } from "../../utils/log";
 
-function handleNavigationTiming() {
-    if (compatibility.getEntriesByType) {
-            const perfEntries: any = performance.getEntriesByType("navigation");
+function handleNavigationTiming(): void {
+    const performance = window.performance;
+    if (!performance || typeof performance.getEntriesByType !== "function") return;
 
-            const { fetchStart, connectStart, connectEnd, requestStart, responseStart, responseEnd, domInteractive, domComplete, redirectEnd, secureConnectionStart, redirectStart, domContentLoadedEventStart, domContentLoadedEventEnd, loadEventStart, domainLookupEnd, domainLookupStart } = perfEntries[0] || performance.timing;
+    const perfEntries = performance.getEntriesByType("navigation");
+    const timing: PerformanceNavigationTiming | undefined = perfEntries[0] as PerformanceNavigationTiming | undefined;
+    if (!timing) return;
 
-            const redirectTime: number = redirectEnd - redirectStart; // 重定向耗时
-            const appCache: number = domainLookupStart - fetchStart; // 读取缓存耗时
-            const DNSTime: number = domainLookupEnd - domainLookupStart; // DNS域名解析耗时
-            const connectTime: number = connectEnd - connectStart; // 建立TCP连接耗时
-            const SSLTime: number = connectEnd - secureConnectionStart; // SSL 安全连接耗时
-            const ttfbTime: number = requestStart - requestStart; // 发出页面请求到接收到应答数据第一个字节所花费的毫秒数
-            const responseTime: number = responseEnd - responseStart; // 请求响应完全接收耗时
-            const domContentLoadedTime: number = domContentLoadedEventEnd - domContentLoadedEventStart; // DOMContentLoaded事件回调函数执行耗时
-            const parseDOMTime: number = domComplete - domInteractive; // DOM解析的耗时
-            const resourceTime: number = domComplete - domContentLoadedEventEnd; // 资源加载耗时
-            const timeToInteractive: number = domInteractive - fetchStart; // 首次可交互耗时
-            const completeLoadTime: number = loadEventStart - fetchStart; // 完整的加载耗时
-            const FP: number = responseEnd - fetchStart; // 白屏时间
-            const memory: any = (performance as any).memory;
-            const memoryUsage: string = ((memory.usedJSHeapSize / memory.jsHeapSizeLimit) * 100).toFixed(2); // js内存使用占比
-            setTimeout(function (){
-                const logData = {
-                    name: "pagePerformance",
-                    DNSTime:DNSTime,
-                    connectTime:connectTime,
-                    memoryUsage:memoryUsage
-                }
-                reportTracker(logData);
-            },3000)
+    const {
+        fetchStart,
+        connectStart,
+        connectEnd,
+        requestStart,
+        responseStart,
+        responseEnd,
+        domInteractive,
+        domComplete,
+        redirectStart,
+        redirectEnd,
+        secureConnectionStart,
+        domainLookupStart,
+        domainLookupEnd,
+    } = timing;
 
-    }
+    const redirectTime: number = redirectEnd - redirectStart; // 重定向耗时
+    const appCache: number = domainLookupStart - fetchStart; // 读取缓存耗时
+    const DNSTime: number = domainLookupEnd - domainLookupStart; // DNS 解析耗时
+    const connectTime: number = connectEnd - connectStart; // TCP 连接耗时
+    const SSLTime: number = secureConnectionStart > 0 ? connectEnd - secureConnectionStart : 0; // SSL 安全连接耗时
+    const ttfbTime: number = responseStart - requestStart; // 首字节耗时（原实现误写为 requestStart - requestStart 恒为 0）
+    const responseTime: number = responseEnd - responseStart; // 响应接收耗时
+    const parseDOMTime: number = domComplete - domInteractive; // DOM 解析耗时
+    const timeToInteractive: number = domInteractive - fetchStart; // 首次可交互耗时
+    const completeLoadTime: number = timing.loadEventStart - fetchStart; // 完整加载耗时
+    const FP: number = responseEnd - fetchStart; // 白屏时间
+
+    // memory 仅有部分浏览器（Chrome）支持
+    const memory = (performance as unknown as { memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
+    const memoryUsage: string = memory
+        ? ((memory.usedJSHeapSize / memory.jsHeapSizeLimit) * 100).toFixed(2)
+        : "unsupported";
+
+    const logData = {
+        name: "pagePerformance",
+        redirectTime,
+        appCache,
+        DNSTime,
+        connectTime,
+        SSLTime,
+        ttfbTime,
+        responseTime,
+        parseDOMTime,
+        timeToInteractive,
+        completeLoadTime,
+        FP,
+        memoryUsage,
+    };
+
+    // 延迟上报以确保 loadEventStart 等指标已就绪
+    setTimeout(() => {
+        debugLog("pagePerformance", logData);
+        reportTracker(logData);
+    }, 3000);
 }
 
-export default function init() {
+export default function performanceIndex(): void {
+    if (typeof window === "undefined" || !window.performance) return;
+
     if (document.readyState === "complete") {
-        if (compatibility.performance) handleNavigationTiming();
+        handleNavigationTiming();
     } else {
-        window.addEventListener("load", () => {
-            if (compatibility.performance) handleNavigationTiming();
-        });
+        window.addEventListener("load", handleNavigationTiming);
     }
 }

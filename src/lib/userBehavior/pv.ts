@@ -1,42 +1,43 @@
-import { UserBehavior } from "../../type/index";
+import type { UserBehavior } from "../../type/index";
 import reportTracker from "../../utils/reportTracker";
 
-//keyof 获取的是类型
+/**
+ * 劫持 history 的 pushState/replaceState，使其执行后派发自定义事件，
+ * 从而能通过 addEventListener 监听到路由变化。
+ */
 export const createHistoryEvent = <T extends keyof History>(type: T) => {
     const origin = window.history[type];
 
-    //this是假参数
-    return function (this: any) {
-        const res = origin.apply(this, arguments);
-
+    return function (this: unknown, ...args: unknown[]) {
+        const res = origin.apply(this, args as never);
         const e = new Event(type);
-        /* 
-            Event创建自定义事件
-            dispatchEvent派发事件
-            addEventListener监听事件
-            removeEventListener删除事件
-            其实也就是发布订阅模式
-        */
         window.dispatchEvent(e);
-
         return res;
     };
 };
 
-// targetKey自定义 例如 history-pv
-export function captureEvents<T extends UserBehavior>(mouseEventList: string[], targetKey: string, data?: T) {
-    mouseEventList.forEach((item) => {
-        window.addEventListener(item, (e) => {
+/**
+ * 监听指定事件并上报 PV。
+ * @param mouseEventList 监听的事件列表
+ * @param targetKey 上报标识，例如 history-pv / hash-pv
+ * @param data 用户行为信息（history 模式下用于计算停留时长；hash 模式可省略）
+ */
+export function captureEvents<T extends UserBehavior>(mouseEventList: string[], targetKey: string, data?: T): void {
+    mouseEventList.forEach((eventName) => {
+        window.addEventListener(eventName, () => {
+            let stayTime = 0;
             if (data) {
-                data.stayTime = new Date().getTime() - data.startTime;
-                data.startTime = new Date().getTime();
+                stayTime = Date.now() - data.startTime;
+                data.startTime = Date.now();
             }
             const reportData = {
-                name:'PV',
-                stayTime:data.stayTime,
-                time:new Date().getTime()
-            }
-            reportTracker(reportData)
+                name: "PV",
+                targetKey,
+                stayTime,
+                time: Date.now(),
+                pageUrl: window.location.href,
+            };
+            reportTracker(reportData);
         });
     });
 }

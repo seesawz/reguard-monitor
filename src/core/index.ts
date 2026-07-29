@@ -1,4 +1,4 @@
-import type { DefaultOptons, Optins } from "../type/index";
+import type { DefaultOptions, Options } from "../type/index";
 import { TrackerConfig } from "../type/index";
 import { createHistoryEvent, captureEvents } from "../lib/userBehavior/pv";
 import FPTracker from "../lib/pageRender/FP";
@@ -9,74 +9,88 @@ import resourceErrorTracker from "../lib/handleError/resourceError";
 import requestTracker from "../lib/handleRequest/handleRequest";
 import blankScreen from "../lib/pageRender/blankScreen";
 import performanceIndex from "../lib/performanceIndex/navigationTiming";
+import { setOptions } from "../utils/configStore";
 import reportTracker from "../utils/reportTracker";
 
 export default class Tracker {
-    public options: Optins;
+    public options: Options;
 
-    constructor(options: Optins) {
+    constructor(options: Options) {
         this.options = Object.assign(this.initDef(), options);
-        localStorage.setItem("options", JSON.stringify(this.options));
+        setOptions(this.options as DefaultOptions);
         this.installTracker();
     }
-    // 初始化函数
-    private initDef(): DefaultOptons {
-        window.history["pushState"] = createHistoryEvent("pushState");
-        window.history["replaceState"] = createHistoryEvent("replaceState");
 
-        return <DefaultOptons>{
+    /** 初始化默认配置，并劫持 history.pushState/replaceState 以支持 PV 监控 */
+    private initDef(): DefaultOptions {
+        // 仅在浏览器环境劫持 history
+        if (typeof window !== "undefined" && window.history) {
+            window.history["pushState"] = createHistoryEvent("pushState");
+            window.history["replaceState"] = createHistoryEvent("replaceState");
+        }
+
+        return {
             sdkVersion: TrackerConfig.version,
+            uuid: undefined,
+            requestUrl: undefined,
+            historyTracker: false,
+            hashTracker: false,
+            DOMTracker: false,
+            jsError: false,
+            requestTracker: false,
+            screenTracker: false,
+            resourceError: false,
+            performanceIndex: false,
+            FPTracker: false,
+            FCPTracker: false,
+            reportType: "immediate",
+            debug: false,
+            extra: undefined,
         };
     }
 
-    //设置用户id
-    public setUserId<T extends DefaultOptons["uuid"]>(uuid: T) {
+    /** 设置用户 id（运行时修改，上报时会读到最新值） */
+    public setUserId(uuid: string): void {
         this.options.uuid = uuid;
     }
 
-    //上报
-    private reportTracker<T>(data: T) {
-        const params = Object.assign(this.options, data);
-        reportTracker(params, this.options.requestUrl);
+    /** 手动上报 */
+    public sendReport<T>(data: T, url?: string): void {
+        reportTracker(data as unknown as Record<string, unknown>, url);
     }
 
-    //手动上报
-    public sendReport<T>(data: T, url: string | undefined) {
-        reportTracker(data, url);
-    }
-
-    private installTracker() {
-        //history模式监控pv
+    private installTracker(): void {
+        // history 模式 PV 监控
         if (this.options.historyTracker) {
-            let startTime = Date.now();
+            const startTime = Date.now();
             captureEvents(["pushState", "replaceState", "popstate"], "history-pv", { startTime, stayTime: 0 });
         }
-        //hash模式pv
+        // hash 模式 PV 监控
         if (this.options.hashTracker) {
             captureEvents(["hashchange"], "hash-pv");
         }
-        //Fp监控
+        // FP/FCP 监控
         if (this.options.FPTracker) {
             FPTracker(this.options.FCPTracker);
         }
-        //dom监听
+        // DOM 监控
         if (this.options.DOMTracker) {
             handleDOMContentLoaded();
             handleTargetDOM();
         }
-        //js监听
+        // JS 异常监控
         if (this.options.jsError) {
             JsErrorTracker();
         }
-        //请求监听
+        // 请求监控
         if (this.options.requestTracker) {
             requestTracker("open", "send");
         }
-        //资源加载错误监听
+        // 资源加载错误监控
         if (this.options.resourceError) {
             resourceErrorTracker();
         }
-        //白屏监听
+        // 白屏监控
         if (this.options.screenTracker) {
             blankScreen();
         }
