@@ -636,8 +636,12 @@ reguard.setTag("role", "admin");
 npm install
 npm run build       # 产出 dist/
 npm run typecheck   # 类型检查
+npm test            # 单元测试（Vitest，187+ 用例，覆盖每一层/每个插件）
+npm run test:watch  # 单测 watch 模式
 npm run smoke       # 构建 + 企业特性冒烟测试（16 项）
 ```
+
+测试基于 Vitest + jsdom + fake-indexeddb，覆盖：utils / core(config·session·context·breadcrumbs) / transport(beacon·fetch·xhr·manager) / queue(offlineStore·eventQueue) / pipeline(sampling·pii·pipeline) / 全部 8 个插件 / client 集成。
 
 ---
 

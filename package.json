@@ -21,6 +21,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "rollup -c",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "smoke": "npm run build && node smoketest.cjs",
     "prepublishOnly": "npm run typecheck && npm run build"
   },
@@ -37,9 +39,12 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "fake-indexeddb": "^6.2.5",
+    "jsdom": "^29.1.1",
     "rollup": "^2.77.2",
     "rollup-plugin-dts": "^4.2.2",
     "rollup-plugin-typescript2": "^0.32.1",
-    "typescript": "^4.7.4"
+    "typescript": "^4.7.4",
+    "vitest": "^4.1.10"
   }
 }
