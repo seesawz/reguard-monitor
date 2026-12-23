@@ -1,3 +1,5 @@
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 # @reguard/monitor
 
 > 企业级前端监控 SDK —— PV / DOM / 异常 / 请求 / 白屏 / Web Vitals / 面包屑 / 采样限流 / 离线队列重试 / 会话管理 / PII 脱敏 / 多框架集成
